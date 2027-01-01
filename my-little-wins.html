@@ -1,0 +1,342 @@
+
+
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9278d8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Little Wins">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg">
+
+<title>My Little Wins 💜</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:20px 14px calc(35px + env(safe-area-inset-bottom));
+ background:#f5f1fc;
+ color:#39334a;
+ font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+}
+.app{max-width:500px;margin:auto}
+header{padding:10px 5px 22px}
+h1{font-size:28px;margin:0;letter-spacing:-1px}
+.subtitle{color:#9991a9;font-size:13px;margin-top:6px}
+.card{
+ background:white;
+ border-radius:20px;
+ padding:19px;
+ margin-bottom:15px;
+ box-shadow:0 4px 18px #3d315009;
+}
+.score{
+ background:linear-gradient(135deg,#a18ae2,#8065c9);
+ color:white;
+ border-radius:22px;
+ padding:23px;
+ margin-bottom:16px;
+}
+.xp{font-size:43px;font-weight:800;margin:8px 0}
+.bar{height:11px;background:#ffffff55;border-radius:20px;overflow:hidden}
+.fill{height:100%;width:0;background:white;transition:.3s}
+.progress{font-size:12px;margin-top:10px}
+h2{font-size:17px;margin:0 0 15px}
+.task{
+ display:flex;align-items:center;gap:11px;
+ padding:14px 0;border-bottom:1px solid #f0edf5;
+}
+.task:last-child{border-bottom:0}
+.task input{
+ width:24px;height:24px;flex-shrink:0;
+ accent-color:#9278d8;
+}
+.task label{flex:1;font-size:14px;line-height:1.45}
+.task.done label{text-decoration:line-through;color:#aaa}
+.points{font-size:12px;font-weight:bold;color:#9278d8;white-space:nowrap}
+.delete{
+ width:32px;height:32px;padding:0;
+ background:#f7f3fb;color:#a49ab6;
+}
+input[type=text]{
+ width:100%;padding:15px;
+ border:1px solid #e4deed;
+ border-radius:12px;background:#faf9fc;
+ font-size:15px;outline:none;
+}
+button{
+ border:0;border-radius:12px;
+ padding:14px;font-size:14px;
+ font-weight:700;cursor:pointer;
+}
+button:active{transform:scale(.98)}
+.add{background:#9278d8;color:white;width:100%;margin-top:10px}
+.reward{background:#f5f1fc;border-radius:14px;padding:17px}
+#message{font-weight:bold;color:#8065c9}
+.secondary{background:#eeeaf4;color:#716781;width:100%;margin-top:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#f7f4fc;border-radius:12px;padding:14px}
+.stat strong{font-size:23px;color:#9278d8;display:block}
+.stat span{font-size:12px;color:#898397}
+.empty{font-size:13px;color:#9991a9}
+.footer{text-align:center;color:#a59bb4;font-size:12px;padding:12px}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+<h1>✨ My Little Wins</h1>
+<div class="subtitle">Minden apró siker számít. ❤️</div>
+</header>
+
+<section class="score">
+<div>A mai összegyűjtött pontjaid</div>
+<div class="xp"><span id="xp">0</span> XP</div>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<div class="progress" id="progress">Még 10 XP a napi jutalomig!</div>
+</section>
+
+<section class="card">
+<h2>⭐ Napi sikerlista</h2>
+<div id="tasks"></div>
+</section>
+
+<section class="card">
+<h2>💜 Saját extra feladat</h2>
+<input id="custom" type="text" placeholder="Mit sikerült ma megcsinálnod?">
+<button class="add" id="addBtn">+ Feladat hozzáadása (1 XP)</button>
+</section>
+
+<section class="card">
+<h2>🎁 Mai jutalmad</h2>
+<div class="reward">
+<div id="message">Gyűjts össze 10 XP-t!</div>
+<div style="font-size:12px;color:#9991a9;margin-top:8px">
+A jutalom legyen valami, aminek tényleg örülsz.
+</div>
+</div>
+<input id="rewardInput" type="text" placeholder="Pl. kedvenc kávé, süti, énidő...">
+<button class="add" id="rewardBtn">Jutalmam mentése</button>
+</section>
+
+<section class="card">
+<h2>📊 A haladásom</h2>
+<div class="stats">
+<div class="stat"><strong id="days">0</strong><span>Teljesített nap</span></div>
+<div class="stat"><strong id="lifetime">0</strong><span>Összes XP</span></div>
+</div>
+</section>
+
+<section class="card">
+<h2>🌸 Korábbi napjaim</h2>
+<div id="history" class="empty">Még nincs lezárt napod.</div>
+<button class="secondary" id="newDayBtn">Új nap indítása</button>
+</section>
+
+<div class="footer">
+Hiszek magamban. Minden apró lépés számít. 💜
+</div>
+
+</div>
+
+<script>
+const DEFAULTS=[
+["Megcsináltam egy apró feladatot",1],
+["Elkezdtem valamit, amit halogattam",2],
+["10 percig koncentráltam",1],
+["Rendet tettem magam körül",1],
+["Betartottam egy saját elhatározásomat",2],
+["Megcsináltam valamit kedv nélkül is",2],
+["Befejeztem egy kis feladatot",1]
+];
+
+const KEY="littleWinsAppDataV2";
+
+function today(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function initial(){
+ return {
+  date:today(),
+  tasks:DEFAULTS.map((t,i)=>({
+   id:i+1,name:t[0],points:t[1],done:false,custom:false
+  })),
+  reward:"",
+  history:[]
+ };
+}
+
+function load(){
+ try{
+  const data=JSON.parse(localStorage.getItem(KEY));
+  if(data&&Array.isArray(data.tasks)&&Array.isArray(data.history)){
+   if(data.date!==today()){
+    data.history.push({
+     date:data.date,
+     xp:data.tasks.filter(t=>t.done).reduce((s,t)=>s+t.points,0)
+    });
+    data.date=today();
+    data.tasks=DEFAULTS.map((t,i)=>({
+     id:i+1,name:t[0],points:t[1],done:false,custom:false
+    }));
+    data.reward="";
+   }
+   return data;
+  }
+ }catch(e){}
+ return initial();
+}
+
+let data=load();
+
+function persist(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(data));
+ }catch(e){
+  alert("Nem sikerült menteni az adatokat.");
+ }
+ render();
+}
+
+function total(){
+ return data.tasks.filter(t=>t.done)
+ .reduce((s,t)=>s+Number(t.points),0);
+}
+
+function addTask(){
+ const field=document.getElementById("custom");
+ const name=field.value.trim();
+ if(!name)return;
+
+ data.tasks.push({
+  id:Date.now(),name,points:1,done:false,custom:true
+ });
+ field.value="";
+ persist();
+}
+
+function deleteTask(id){
+ data.tasks=data.tasks.filter(t=>t.id!==id);
+ persist();
+}
+
+function toggleTask(id,checked){
+ data.tasks=data.tasks.map(t=>
+  t.id===id?{...t,done:checked}:t
+ );
+ persist();
+}
+
+function saveReward(){
+ data.reward=document.getElementById("rewardInput").value.trim();
+ persist();
+}
+
+function newDay(){
+ if(!confirm("Lezárod a mai napot és elindítasz egy újat?"))return;
+
+ data.history.push({
+  date:data.date,
+  xp:total()
+ });
+
+ data.date=today();
+ data.tasks=DEFAULTS.map((t,i)=>({
+  id:i+1,name:t[0],points:t[1],done:false,custom:false
+ }));
+ data.reward="";
+ persist();
+}
+
+function render(){
+ const container=document.getElementById("tasks");
+ container.replaceChildren();
+
+ data.tasks.forEach(t=>{
+  const div=document.createElement("div");
+  div.className="task"+(t.done?" done":"");
+
+  const check=document.createElement("input");
+  check.type="checkbox";
+  check.checked=!!t.done;
+  check.addEventListener("change",()=>toggleTask(t.id,check.checked));
+
+  const label=document.createElement("label");
+  label.textContent=t.name;
+
+  const pts=document.createElement("span");
+  pts.className="points";
+  pts.textContent="+"+t.points+" XP";
+
+  div.append(check,label,pts);
+
+  if(t.custom){
+   const del=document.createElement("button");
+   del.className="delete";
+   del.textContent="×";
+   del.setAttribute("aria-label","Feladat törlése");
+   del.addEventListener("click",()=>deleteTask(t.id));
+   div.append(del);
+  }
+  container.append(div);
+ });
+
+ const xp=total();
+ document.getElementById("xp").textContent=xp;
+ document.getElementById("fill").style.width=Math.min(xp/10*100,100)+"%";
+ document.getElementById("progress").textContent=
+  xp>=10?"🎉 Elérted a napi jutalmat!":
+  "Még "+(10-xp)+" XP a napi jutalomig!";
+
+ document.getElementById("message").textContent=
+  xp>=10
+   ?"🎉 Megérdemled! "+(data.reward||"Válassz egy apró jutalmat!") 
+   :"Gyűjts össze 10 XP-t!";
+
+ document.getElementById("rewardInput").value=data.reward;
+
+ document.getElementById("days").textContent=data.history.length;
+ document.getElementById("lifetime").textContent=
+  data.history.reduce((s,h)=>s+h.xp,0)+xp;
+
+ const history=document.getElementById("history");
+ history.replaceChildren();
+
+ if(!data.history.length){
+  history.textContent="Még nincs lezárt napod.";
+ }else{
+  data.history.slice().reverse().forEach(h=>{
+   const line=document.createElement("p");
+   line.textContent=h.date+" — "+h.xp+" XP";
+   history.append(line);
+  });
+ }
+}
+
+document.getElementById("addBtn").addEventListener("click",addTask);
+document.getElementById("rewardBtn").addEventListener("click",saveReward);
+document.getElementById("newDayBtn").addEventListener("click",newDay);
+
+document.getElementById("custom").addEventListener("keydown",e=>{
+ if(e.key==="Enter")addTask();
+});
+
+render();
+
+// Offline működés támogatása telepített PWA esetén.
+if("serviceWorker" in navigator && location.protocol==="https:"){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+ });
+}
+</script>
+</body>
+</html>

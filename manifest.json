@@ -1,0 +1,19 @@
+
+{
+  "name": "My Little Wins",
+  "short_name": "Little Wins",
+  "description": "Saját napi jutalmazási rendszerem",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f1fc",
+  "theme_color": "#9278d8",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
